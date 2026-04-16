@@ -1,0 +1,22 @@
+# Entorno virtual
+venv/
+.env/
+
+# Python basura
+__pycache__/
+*.pyc
+
+# Descargas generadas
+videos/
+audios/
+procesados/
+
+# Archivos pesados
+ffmpeg/
+
+# Cookies (MUY IMPORTANTE)
+cookies/cookies.txt
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
