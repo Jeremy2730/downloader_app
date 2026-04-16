@@ -14,9 +14,13 @@ procesados/
 # Archivos pesados
 ffmpeg/
 
-# Cookies (MUY IMPORTANTE)
-cookies/cookies.txt
-
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Descargas
+downloads/
+
+# Cookies (IMPORTANTE)
+downloaders/cookies/cookies.txt
+cookies/
