@@ -7,6 +7,7 @@ __pycache__/
 *.pyc
 
 # Descargas generadas
+downloads/
 videos/
 audios/
 procesados/
@@ -24,3 +25,8 @@ downloads/
 # Cookies (IMPORTANTE)
 downloaders/cookies/cookies.txt
 cookies/
+
+# PyInstaller
+build/
+dist/
+*.spec

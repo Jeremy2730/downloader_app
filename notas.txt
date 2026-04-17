@@ -10,5 +10,11 @@ python -m pip install instaloader yt-dlp
 pip install -r requirements.txt           ----intalar requerements
 
 python main.py      ------ejecutar proyecto
-https://www.youtube.com/shorts/vgwbTzp6Z4Q
-https://www.youtube.com/watch?v=ZFww08Dc4ws&list=RDZFww08Dc4ws&start_radio=1
+
+
+pip install pyinstaller
+
+pyinstaller --onefile --add-data "ffmpeg;ffmpeg" main.py
+
+cd dist
+.\main.exe

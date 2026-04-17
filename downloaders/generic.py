@@ -1,7 +1,50 @@
+"""
+=============================================================
+  GENERIC DOWNLOADER - MOTOR BASE DE DESCARGAS
+=============================================================
+
+Este módulo implementa la lógica principal de descarga
+utilizando yt-dlp como backend.
+
+🔧 Funcionalidades:
+- Descarga de video en la mejor calidad disponible
+- Extracción de audio en formato MP3
+- Integración con FFmpeg para procesamiento multimedia
+- Soporte para cookies (contenido privado)
+- Manejo automático de nombres de archivo
+- Prevención de archivos duplicados
+
+🧠 Características técnicas:
+- Compatible con ejecución en script y en .exe (PyInstaller)
+- Detección dinámica de rutas internas (FFmpeg, cookies)
+- Sistema robusto de manejo de errores
+- Limpieza de nombres de archivo para evitar conflictos
+
+📁 Dependencias:
+- yt-dlp
+- FFmpeg (incluido en el proyecto)
+
+⚠️ Notas:
+- El uso de cookies permite descargar contenido restringido
+- No compartir archivos de cookies por seguridad
+
+Este módulo es utilizado por el orquestador principal para
+realizar descargas desde distintas plataformas.
+
+=============================================================
+"""
+
 import yt_dlp
 import os
+import sys
 import traceback
 from utils.sanitizer import limpiar_nombre
+
+
+def obtener_base_path():
+    if getattr(sys, 'frozen', False):
+        return sys._MEIPASS
+    return os.path.dirname(os.path.dirname(__file__))
 
 
 def evitar_duplicado(path):
@@ -17,24 +60,39 @@ def evitar_duplicado(path):
 
 
 def obtener_ffmpeg():
-    base_dir = os.path.dirname(os.path.dirname(__file__))
-    return os.path.join(base_dir, "ffmpeg", "bin")
+    base_path = obtener_base_path()
+    return os.path.join(base_path, "ffmpeg", "bin")
+
+
+def obtener_cookies():
+    base_path = obtener_base_path()
+    cookies_path = os.path.join(base_path, "downloaders", "cookies", "cookies.txt")
+
+    if os.path.exists(cookies_path):
+        try:
+            with open(cookies_path, 'r', encoding='utf-8', errors='ignore') as f:
+                contenido = f.read()
+
+            if "Netscape" in contenido:
+                return cookies_path
+            else:
+                print("⚠️ Cookies inválidas (no formato Netscape), ignorando...")
+        except:
+            pass
+
+    return None
 
 
 def descargar(url, carpeta, opciones=None):
     try:
         ffmpeg_path = obtener_ffmpeg()
-
-        base_dir = os.path.dirname(os.path.dirname(__file__))
-        cookies_path = os.path.join(base_dir, "cookies", "cookies.txt")
+        cookies_path = obtener_cookies()
 
         ydl_opts = {
             'ffmpeg_location': ffmpeg_path,
             'format': 'bv*+ba/best',
             'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
             'noplaylist': True,
-
-            'cookiefile': cookies_path if os.path.exists(cookies_path) else None,
 
             'quiet': True,
             'no_warnings': True,
@@ -44,26 +102,33 @@ def descargar(url, carpeta, opciones=None):
             },
         }
 
+        # 🔥 Inteligencia real
+        if cookies_path:
+            print("🍪 Usando cookies.txt")
+            ydl_opts['cookiefile'] = cookies_path
+
         if opciones:
             ydl_opts.update(opciones)
 
-        # 📌 archivos antes de descargar
         antes = set(os.listdir(carpeta)) if os.path.exists(carpeta) else set()
 
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
 
-        # 📌 archivos después
         despues = set(os.listdir(carpeta))
-
         nuevos = list(despues - antes)
 
         if not nuevos:
             raise Exception("No se encontró archivo descargado")
 
+        # 🔥 seleccionar el archivo más reciente (modo PRO)
+        nuevos.sort(
+            key=lambda x: os.path.getmtime(os.path.join(carpeta, x)),
+            reverse=True
+        )
+
         archivo_final = os.path.join(carpeta, nuevos[0])
 
-        # limpiar nombre
         base = os.path.basename(archivo_final)
         nuevo_nombre = limpiar_nombre(base)
 
@@ -82,16 +147,16 @@ def descargar(url, carpeta, opciones=None):
 def descargar_audio(url, carpeta, opciones=None):
     try:
         ffmpeg_path = obtener_ffmpeg()
+        cookies_path = obtener_cookies()
 
         ydl_opts = {
             'ffmpeg_location': ffmpeg_path,
             'format': 'bestaudio/best',
             'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
             'noplaylist': True,
+
             'quiet': True,
             'no_warnings': True,
-
-            # 🔥 ESTA LÍNEA ES LA CLAVE
             'keepvideo': False,
 
             'postprocessors': [{
@@ -100,6 +165,11 @@ def descargar_audio(url, carpeta, opciones=None):
                 'preferredquality': '192',
             }],
         }
+
+        # 🔥 misma lógica inteligente
+        if cookies_path:
+            print("🍪 Usando cookies.txt")
+            ydl_opts['cookiefile'] = cookies_path
 
         if opciones:
             ydl_opts.update(opciones)
@@ -113,11 +183,16 @@ def descargar_audio(url, carpeta, opciones=None):
         nuevos = list(despues - antes)
 
         if not nuevos:
-            raise Exception("No se encontró audio descargado")
+            raise Exception("No se encontró archivo descargado")
+
+        # 🔥 seleccionar el archivo más reciente (modo PRO)
+        nuevos.sort(
+            key=lambda x: os.path.getmtime(os.path.join(carpeta, x)),
+            reverse=True
+        )
 
         archivo_final = os.path.join(carpeta, nuevos[0])
 
-        # limpiar nombre
         base = os.path.basename(archivo_final)
         nuevo_nombre = limpiar_nombre(base)
 
