@@ -1,6 +1,6 @@
 python -m venv .venv                    --crear el entorno
 
-.\venv\Scripts\Activate.ps1            -- activar el venv
+.\.venv\Scripts\Activate.ps1          -- activar el venv
 
 python -m pip list      ---- verificar dependencias
 
@@ -18,3 +18,6 @@ pyinstaller --onefile --add-data "ffmpeg;ffmpeg" main.py
 
 cd dist
 .\main.exe
+
+
+

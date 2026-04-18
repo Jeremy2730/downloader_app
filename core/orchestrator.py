@@ -177,34 +177,93 @@ def ejecutar_descarga(url, modo=None):
             print("✅ Video convertido")
             return
 
-        # 🔗 UNIR
+
+        # 🔗 UNIR (VERSIÓN INTELIGENTE PRO)
         elif modo == "unir":
-            video = input("Ruta del video: ").strip()
-            audio = input("Ruta del audio: ").strip()
+            ruta = input("Ruta (archivo o carpeta): ").strip().strip('"')
 
-            nombre, ext = os.path.splitext(video)
-            salida = f"{nombre}_final{ext}"
+            video = None
+            audio = None
 
+            # 🧠 CASO 1: ES CARPETA → BUSCAR AUTOMÁTICO
+            if os.path.isdir(ruta):
+                print("🧠 Detectada carpeta, buscando archivos...")
+
+                archivos = os.listdir(ruta)
+
+                for f in archivos:
+                    if f.lower().endswith(".mp4") and not video:
+                        video = os.path.join(ruta, f)
+                    elif f.lower().endswith(".mp3") and not audio:
+                        audio = os.path.join(ruta, f)
+
+                if not video or not audio:
+                    print("❌ No se encontraron archivos válidos (.mp4 y .mp3)")
+                    return
+
+                print(f"🎥 Video detectado: {video}")
+                print(f"🎧 Audio detectado: {audio}")
+
+            # 🧠 CASO 2: ES ARCHIVO → DEDUCIR AUDIO
+            elif os.path.isfile(ruta):
+                if ruta.lower().endswith(".mp4"):
+                    video = ruta
+
+                    carpeta = os.path.dirname(ruta)
+                    archivos = os.listdir(carpeta)
+
+                    # Buscar audio en la misma carpeta
+                    audio = next(
+                        (os.path.join(carpeta, f) for f in archivos if f.lower().endswith(".mp3")),
+                        None
+                    )
+
+                    if not audio:
+                        audio = input("🎧 No se encontró audio automáticamente, ingresa ruta: ").strip()
+
+                elif ruta.lower().endswith(".mp3"):
+                    audio = ruta
+
+                    carpeta = os.path.dirname(ruta)
+                    archivos = os.listdir(carpeta)
+
+                    video = next(
+                        (os.path.join(carpeta, f) for f in archivos if f.lower().endswith(".mp4")),
+                        None
+                    )
+
+                    if not video:
+                        video = input("🎥 No se encontró video automáticamente, ingresa ruta: ").strip()
+
+                else:
+                    print("❌ Formato no válido. Usa .mp4 o .mp3")
+                    return
+
+            else:
+                print("❌ Ruta inválida")
+                return
+
+            # 🔥 VALIDACIÓN FINAL
+            if not os.path.exists(video) or not os.path.exists(audio):
+                print("❌ Archivo no encontrado")
+                return
+
+            # 📁 CREAR PROCESADOS SOLO SI NO EXISTE
+            carpeta_salida = os.path.join(base, "procesados")
+            if not os.path.exists(carpeta_salida):
+                print("📁 Carpeta 'procesados' no existe, creando...")
+                os.makedirs(carpeta_salida)
+
+            # 📦 SALIDA
+            nombre = os.path.splitext(os.path.basename(video))[0]
+            salida = os.path.join(carpeta_salida, f"{nombre}_final.mp4")
+
+            print("🔗 Uniendo audio y video...")
             unir_video_audio(video, audio, salida)
-            print("✅ Video unido")
+
+            print("✅ Video unido correctamente")
+            print("📁 Guardado en:", salida)
             return
-
-        # 🤖 PROCESO AUTOMÁTICO
-        elif modo == "procesar":
-            carpeta_input = os.path.join(os.getcwd(), "procesar")
-            carpeta_output = os.path.join(base, "procesados")
-
-            crear_carpeta(carpeta_output)
-
-            tipo, salida = procesar_desde_carpeta(carpeta_input, carpeta_output)
-
-            print(f"✅ Proceso {tipo} completado")
-            print(f"📁 Guardado en: {salida}")
-            return
-
-        else:
-            print("❌ Modo no válido")
-
     except Exception as e:
         print(f"\n❌ Error: {str(e)}")
 
