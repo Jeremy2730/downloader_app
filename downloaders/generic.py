@@ -77,7 +77,12 @@ def descargar(url, carpeta, opciones=None):
             'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
             'noplaylist': True,
 
-            'quiet': True,
+            'buffer_size': 1024 * 16,   # 16KB (reduce uso de RAM)
+            'concurrent_fragment_downloads': 1,  # Descarga secuencial (menos carga en CPU/RAM)
+
+            'cachedir': False,  # No usar caché para evitar archivos temporales
+
+            'quiet': True, 
             'no_warnings': True,
 
             'http_headers': {
@@ -138,6 +143,11 @@ def descargar_audio(url, carpeta, opciones=None):
             'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
             'noplaylist': True,
 
+            'buffer_size': 1024 * 16,   # 16KB (reduce uso de RAM)
+            'concurrent_fragment_downloads': 1,  # Descarga secuencial (menos carga en CPU/RAM)
+
+            'cachedir': False,  # No usar caché para evitar archivos temporales
+            
             'quiet': True,
             'no_warnings': True,
             'keepvideo': False,

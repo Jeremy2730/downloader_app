@@ -12,8 +12,9 @@ def convertir_resolucion(video_path, output_path, width, height):
         "-i", video_path,
         "-vf", f"scale={width}:{height}",
         "-c:v", "libx264",
-        "-preset", "fast",
+        "-preset", "veryfast",
         "-c:a", "copy",
+        "-threads", "2",
         output_path
     ]
 
