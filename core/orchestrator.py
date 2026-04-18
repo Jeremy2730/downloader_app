@@ -130,8 +130,34 @@ def ejecutar_descarga(url, modo=None):
 
         # 🔧 SEPARAR
         elif modo == "separar":
-            video = url if os.path.exists(url) else input("Ruta del video: ").strip()
-            if modo in ["separar", "convertir", "unir"] and url.startswith("http"):
+            ruta = url if os.path.exists(url) else input("Ruta del video o carpeta: ").strip().strip('"')
+
+            # 🧠 SI ES CARPETA → BUSCAR VIDEO
+            if os.path.isdir(ruta):
+                print("🧠 Detectada carpeta, buscando video...")
+
+                archivos = os.listdir(ruta)
+                video = next(
+                    (os.path.join(ruta, f) for f in archivos if f.lower().endswith((".mp4", ".mkv", ".webm"))),
+                    None
+                )
+
+                if not video:
+                    print("❌ No se encontró ningún video en la carpeta")
+                    return
+
+                print(f"🎥 Video detectado: {video}")
+
+            # 🧠 SI ES ARCHIVO
+            elif os.path.isfile(ruta):
+                video = ruta
+
+            else:
+                print("❌ Ruta inválida")
+                return
+            
+
+            if ruta.startswith("http"):
                 print("⚠️ Esta opción requiere un archivo local, no un link")
                 return
 
@@ -180,22 +206,35 @@ def ejecutar_descarga(url, modo=None):
 
         # 🔗 UNIR (VERSIÓN INTELIGENTE PRO)
         elif modo == "unir":
+            print("🚀 Entrando en modo UNIR")
             ruta = input("Ruta (archivo o carpeta): ").strip().strip('"')
 
-            video = None
-            audio = None
+            if not ruta:
+                print("⚠️ No ingresaste ruta")
+                return
+            print(f"📥 Ruta recibida: {ruta}")
+
 
             # 🧠 CASO 1: ES CARPETA → BUSCAR AUTOMÁTICO
             if os.path.isdir(ruta):
                 print("🧠 Detectada carpeta, buscando archivos...")
 
-                archivos = os.listdir(ruta)
+                try:
+                    archivos = os.listdir(ruta)
+                    # 🔥 BONUS PRO: usar next() en vez de for
+                    video = next(
+                        (os.path.join(ruta, f) for f in archivos if f.lower().endswith(".mp4")),
+                        None
+                    )
 
-                for f in archivos:
-                    if f.lower().endswith(".mp4") and not video:
-                        video = os.path.join(ruta, f)
-                    elif f.lower().endswith(".mp3") and not audio:
-                        audio = os.path.join(ruta, f)
+                    audio = next(
+                        (os.path.join(ruta, f) for f in archivos if f.lower().endswith(".mp3")),
+                        None
+                    )
+                except Exception as e:
+                    print(f"❌ Error leyendo carpeta: {e}")
+                    return
+                            
 
                 if not video or not audio:
                     print("❌ No se encontraron archivos válidos (.mp4 y .mp3)")
