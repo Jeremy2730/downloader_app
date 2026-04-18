@@ -6,7 +6,7 @@ while True:
         print("2) Descargar audio")
         print("3) Separar audio y video (archivo local)")
         print("4) Convertir resolución")
-        print("5) Unir video + audio")
+        print("5) Unir video + audio\n")
         print("ENTER para salir")
 
         opcion = input("Elige opción: ").strip()
