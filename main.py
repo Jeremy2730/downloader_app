@@ -4,9 +4,11 @@ while True:
     try:
         print("\n1) Descargar video")
         print("2) Descargar audio")
-        print("3) Separar audio y video (archivo local)")
-        print("4) Convertir resolución")
-        print("5) Unir video + audio\n")
+        print("3) Descargar video y audio por separado")
+        print("4) Separar audio y video (archivo local)")
+        print("5) Unir video + audio")
+        print("6) Convertir resolución\n")
+        
         print("ENTER para salir")
 
         opcion = input("Elige opción: ").strip()
@@ -25,6 +27,7 @@ while True:
 
             ejecutar_descarga(url, modo="video")
 
+
         # 🎧 AUDIO
         elif opcion == "2":
             url = input("Pega el link: ").strip()
@@ -35,17 +38,32 @@ while True:
 
             ejecutar_descarga(url, modo="audio")
 
-        # 🔥 SEPARAR
+
+        # descargar video y audio por separado (modo PRO)
         elif opcion == "3":
+            url = input("Pega el link: ").strip()
+
+            if not url.startswith("http"):
+                print("⚠️ Link inválido")
+                continue
+
+            ejecutar_descarga(url, modo="descargar_separado")
+
+
+        # 🔥 SEPARAR
+        elif opcion == "4":
             ejecutar_descarga("", modo="separar")
 
-        # 🎬 CONVERTIR
-        elif opcion == "4":
-            ejecutar_descarga("", modo="convertir")
 
         # 🔗 UNIR
         elif opcion == "5":
             ejecutar_descarga("", modo="unir")
+
+
+        # 🎬 CONVERTIR
+        elif opcion == "6":
+            ejecutar_descarga("", modo="convertir")
+
 
         else:
             print("❌ Opción inválida")

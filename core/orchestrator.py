@@ -42,6 +42,7 @@ FUNCIONALIDADES PRINCIPALES:
 =============================================================
 """
 
+from datetime import datetime
 import os
 from utils.file_manager import crear_carpeta
 from downloaders import generic
@@ -127,6 +128,32 @@ def ejecutar_descarga(url, modo=None):
 
             print("✅ Video listo")
             return
+
+        # DESCARGAR SEPARADO
+        elif modo == "descargar_separado":
+
+            if not url or not url.startswith("http"):
+                print("❌ URL inválida")
+                return
+
+            url = preparar_url(url)
+
+            nombre_carpeta = datetime.now().strftime("separado_%Y%m%d_%H%M%S")
+            carpeta_destino = os.path.join(base, "procesados", nombre_carpeta)
+
+            crear_carpeta(carpeta_destino)
+
+            print("🎥 Descargando video SIN audio...")
+            ruta_video = generic.descargar_video_sin_audio(url, carpeta_destino, opciones)
+
+            print("🎧 Descargando audio...")
+            ruta_audio = generic.descargar_audio(url, carpeta_destino, opciones)
+
+            print("✅ Descarga completa")
+            print("🎥 Video:", ruta_video)
+            print("🎧 Audio:", ruta_audio)
+            return
+
 
         # 🔧 SEPARAR
         elif modo == "separar":
@@ -288,9 +315,9 @@ def ejecutar_descarga(url, modo=None):
                 return
 
             # 📁 CREAR PROCESADOS SOLO SI NO EXISTE
-            carpeta_salida = os.path.join(base, "procesados")
+            carpeta_salida = os.path.join(base, "unidos")
             if not os.path.exists(carpeta_salida):
-                print("📁 Carpeta 'procesados' no existe, creando...")
+                print("📁 Carpeta 'unidos' no existe, creando...")
                 os.makedirs(carpeta_salida)
 
             # 📦 SALIDA

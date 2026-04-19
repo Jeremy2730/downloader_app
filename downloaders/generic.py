@@ -73,7 +73,9 @@ def descargar(url, carpeta, opciones=None):
 
         ydl_opts = {
             'ffmpeg_location': ffmpeg_path,
-            'format': 'bv*+ba/best',
+            'format': 'bestvideo[ext=mp4][fps>30]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+            'merge_output_format': 'mp4',
+
             'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
             'noplaylist': True,
 
@@ -139,24 +141,21 @@ def descargar_audio(url, carpeta, opciones=None):
 
         ydl_opts = {
             'ffmpeg_location': ffmpeg_path,
-            'format': 'bestaudio/best',
+            'format': 'bestaudio[ext=m4a]/bestaudio',
+
             'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
             'noplaylist': True,
 
-            'buffer_size': 1024 * 16,   # 16KB (reduce uso de RAM)
-            'concurrent_fragment_downloads': 1,  # Descarga secuencial (menos carga en CPU/RAM)
-
-            'cachedir': False,  # No usar caché para evitar archivos temporales
-            
             'quiet': True,
             'no_warnings': True,
-            'keepvideo': False,
 
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
                 'preferredcodec': 'mp3',
                 'preferredquality': '192',
             }],
+
+            'keepvideo': False,
         }
 
         # 🔥 misma lógica inteligente
@@ -179,6 +178,68 @@ def descargar_audio(url, carpeta, opciones=None):
             raise Exception("No se encontró archivo descargado")
 
         # 🔥 seleccionar el archivo más reciente (modo PRO)
+        nuevos.sort(
+            key=lambda x: os.path.getmtime(os.path.join(carpeta, x)),
+            reverse=True
+        )
+
+        archivo_final = os.path.join(carpeta, nuevos[0])
+
+        base = os.path.basename(archivo_final)
+        nuevo_nombre = limpiar_nombre(base)
+
+        nuevo_path = os.path.join(carpeta, nuevo_nombre)
+        nuevo_path = evitar_duplicado(nuevo_path)
+
+        os.rename(archivo_final, nuevo_path)
+
+        return nuevo_path
+
+    except Exception as e:
+        traceback.print_exc()
+        raise e
+
+
+def descargar_video_sin_audio(url, carpeta, opciones=None):
+    try:
+        ffmpeg_path = obtener_ffmpeg()
+        cookies_path = obtener_cookies()
+
+        ydl_opts = {
+            'ffmpeg_location': ffmpeg_path,
+
+            # 🔥 SOLO VIDEO (sin audio)
+            'format': 'bestvideo[ext=mp4][vcodec^=avc1]/bestvideo',
+
+            'outtmpl': f'{carpeta}/%(title).100s.%(ext)s',
+            'noplaylist': True,
+
+            'buffer_size': 1024 * 16,
+            'concurrent_fragment_downloads': 1,
+            'cachedir': False,
+
+            'quiet': True,
+            'no_warnings': True,
+        }
+
+        if cookies_path:
+            print("🍪 Usando cookies.txt")
+            ydl_opts['cookiefile'] = cookies_path
+
+        if opciones:
+            ydl_opts.update(opciones)
+
+        antes = set(os.listdir(carpeta)) if os.path.exists(carpeta) else set()
+
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([url])
+
+        despues = set(os.listdir(carpeta))
+        nuevos = list(despues - antes)
+
+        if not nuevos:
+            raise Exception("No se encontró video descargado")
+
         nuevos.sort(
             key=lambda x: os.path.getmtime(os.path.join(carpeta, x)),
             reverse=True
