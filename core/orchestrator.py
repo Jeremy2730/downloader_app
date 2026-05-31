@@ -47,6 +47,8 @@ from utils.file_manager import crear_carpeta
 from downloaders import generic
 from utils.video_tools import convertir_resolucion, unir_video_audio, procesar_desde_carpeta
 from utils.drive_utils import extraer_drive_id, construir_link_directo
+from core.detector import detectar_plataforma
+from downloaders.drive import preparar_url_drive
 
 
 def progreso(d):
@@ -56,27 +58,17 @@ def progreso(d):
         print("\n✅ Descarga completa")
 
 
-def preparar_url(url):
-    """Normaliza links especiales (Drive, etc.)"""
-    if "drive.google.com" in url:
-        file_id = extraer_drive_id(url)
-
-        if file_id:
-            print("☁️ Detectado Google Drive")
-            return construir_link_directo(file_id)
-        else:
-            print("⚠️ No se pudo extraer ID de Drive, usando link original")
-            return url
-
-    return url
-
-
 def ejecutar_descarga(url, modo=None):
     try:
         base = os.path.join(os.path.expanduser("~"), "Downloads")
 
         # 🔥 LIMPIAR INPUT (OPCIÓN PRO)
         url = url.strip().strip('"')
+
+        plataforma = detectar_plataforma(url)
+
+        if plataforma:
+            print(f"🌐 Plataforma detectada: {plataforma}")
 
         # 🔥 1. DETECCIÓN INTELIGENTE
         if modo is None:
@@ -98,7 +90,8 @@ def ejecutar_descarga(url, modo=None):
                 print("❌ URL inválida")
                 return
 
-            url = preparar_url(url)
+            if plataforma == "drive":
+                url = preparar_url_drive(url)
 
         opciones = {
             'quiet': True,
