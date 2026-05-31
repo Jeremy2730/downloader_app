@@ -11,6 +11,15 @@ pip install -r requirements.txt           ----intalar requerements
 
 python main.py      ------ejecutar proyecto
 
+https://www.youtube.com/watch?v=VpiM6RDDSko&list=RDVpiM6RDDSko&start_radio=1
+https://www.youtube.com/watch?v=pelVCpxvBMc&list=RDVpiM6RDDSko&index=2
+https://www.youtube.com/watch?v=0e9fdRFcR_s&list=RDVpiM6RDDSko&index=3
+https://www.youtube.com/watch?v=NB1_Qx2Kcic&list=RDNB1_Qx2Kcic&start_radio=1
+https://www.youtube.com/watch?v=BN51wp_7cq8&list=RDBN51wp_7cq8&start_radio=1
+https://www.youtube.com/watch?v=v90yAgFsZBY&list=RDv90yAgFsZBY&start_radio=1
+https://www.youtube.com/watch?v=DEos-lXBH0o&list=RDDEos-lXBH0o&start_radio=1
+https://www.youtube.com/watch?v=sXG7EaCyBRY&list=RDsXG7EaCyBRY&start_radio=1
+
 
 pip install pyinstaller
 
