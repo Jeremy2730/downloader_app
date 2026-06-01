@@ -28,3 +28,12 @@ def detectar_plataforma(url):
         return "drive"
 
     return "otros"
+
+def detectar_modo_inteligente(url):
+
+    url = url.lower()
+
+    if "youtube.com" in url or "youtu.be" in url:
+        return "audio"
+
+    return "video"

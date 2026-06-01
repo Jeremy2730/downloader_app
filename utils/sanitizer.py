@@ -1,13 +1,20 @@
+import os
 import re
 import unicodedata
 
+
 def limpiar_nombre(nombre):
+
+    base, ext = os.path.splitext(nombre)
+
     # eliminar emojis y caracteres raros
-    nombre = unicodedata.normalize('NFKD', nombre)
-    nombre = nombre.encode('ascii', 'ignore').decode('ascii')
+    base = unicodedata.normalize('NFKD', base)
+    base = base.encode('ascii', 'ignore').decode('ascii')
 
     # quitar caracteres inválidos de Windows
-    nombre = re.sub(r'[\\/*?:"<>|]', "", nombre)
+    base = re.sub(r'[\\/*?:"<>|]', "", base)
 
-    # opcional: limitar longitud
-    return nombre[:100]
+    # limitar solo el nombre
+    base = base[:80]
+
+    return f"{base}{ext}"

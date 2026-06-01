@@ -1,8 +1,13 @@
+"""
+Router central de plataformas.
+"""
+
 from downloaders import (
     youtube,
     tiktok,
     instagram,
-    facebook
+    facebook,
+    generic
 )
 
 
@@ -15,4 +20,7 @@ def obtener_modulo(plataforma):
         "facebook": facebook,
     }
 
-    return routers.get(plataforma)
+    return routers.get(
+        plataforma,
+        generic
+    )

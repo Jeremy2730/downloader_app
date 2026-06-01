@@ -43,13 +43,15 @@ FUNCIONALIDADES PRINCIPALES:
 """
 
 import os
+from core.platform_router import obtener_modulo
 from utils.file_manager import crear_carpeta
-from downloaders import generic
 from utils.video_tools import convertir_resolucion, unir_video_audio, procesar_desde_carpeta
-from utils.drive_utils import extraer_drive_id, construir_link_directo
 from core.detector import detectar_plataforma
 from downloaders.drive import preparar_url_drive
-
+from core.detector import (
+    detectar_plataforma,
+    detectar_modo_inteligente
+)
 
 def progreso(d):
     if d['status'] == 'downloading':
@@ -69,6 +71,9 @@ def ejecutar_descarga(url, modo=None):
 
         if plataforma:
             print(f"🌐 Plataforma detectada: {plataforma}")
+
+        modulo = obtener_modulo(plataforma)
+        
 
         # 🔥 1. DETECCIÓN INTELIGENTE
         if modo is None:
@@ -105,7 +110,11 @@ def ejecutar_descarga(url, modo=None):
             crear_carpeta(carpeta)
 
             print("🎧 Descargando solo audio...")
-            generic.descargar_audio(url, carpeta, opciones)
+            modulo.descargar_audio(
+                url, 
+                carpeta,
+                opciones
+            )
 
             print("✅ Audio listo")
             return
@@ -116,7 +125,11 @@ def ejecutar_descarga(url, modo=None):
             crear_carpeta(carpeta)
 
             print("🎥 Descargando video...")
-            generic.descargar(url, carpeta, opciones)
+            modulo.descargar(
+                url,
+                carpeta,
+                opciones
+            )
 
             print("✅ Video listo")
             return
