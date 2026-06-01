@@ -46,7 +46,6 @@ import os
 from core.platform_router import obtener_modulo
 from utils.file_manager import crear_carpeta
 from utils.video_tools import convertir_resolucion, unir_video_audio, procesar_desde_carpeta
-from core.detector import detectar_plataforma
 from downloaders.drive import preparar_url_drive
 from core.detector import (
     detectar_plataforma,
@@ -133,6 +132,74 @@ def ejecutar_descarga(url, modo=None):
 
             print("✅ Video listo")
             return
+        
+        # 🎥 + 🎧 DESCARGAR POR SEPARADO
+        elif modo == "descargar_separado":
+
+            carpeta_procesados = os.path.join(
+                base,
+                "procesados"
+            )
+
+            crear_carpeta(carpeta_procesados)
+
+            nombre_carpeta = f"descarga_{os.getpid()}"
+
+            carpeta_destino = os.path.join(
+                carpeta_procesados,
+                nombre_carpeta
+            )
+
+            crear_carpeta(carpeta_destino)
+
+            print("🎥 Descargando video sin audio...")
+
+            video_path = modulo.descargar_video_sin_audio(
+                url,
+                carpeta_destino,
+                opciones
+            )
+
+            print("🎧 Descargando audio...")
+
+            audio_path = modulo.descargar_audio(
+                url,
+                carpeta_destino,
+                opciones
+            )
+
+            if video_path:
+
+                ext = os.path.splitext(video_path)[1]
+
+                nuevo_video = os.path.join(
+                    carpeta_destino,
+                    f"video{ext}"
+                )
+
+                os.rename(
+                    video_path,
+                    nuevo_video
+                )
+
+            if audio_path:
+
+                ext = os.path.splitext(audio_path)[1]
+
+                nuevo_audio = os.path.join(
+                    carpeta_destino,
+                    f"audio{ext}"
+                )
+
+                os.rename(
+                    audio_path,
+                    nuevo_audio
+                )
+
+            print("✅ Descarga completada")
+            print(f"📁 Guardado en: {carpeta_destino}")
+
+            return
 
         # 🔧 SEPARAR
         elif modo == "separar":
@@ -213,24 +280,3 @@ def ejecutar_descarga(url, modo=None):
 
     except Exception as e:
         print(f"\n❌ Error: {str(e)}")
-
-
-def detectar_modo_inteligente(url):
-    url = url.lower()
-
-    if "youtube.com" in url or "youtu.be" in url:
-        return "audio"  # típico uso: música
-
-    if "tiktok.com" in url:
-        return "video"
-
-    if "instagram.com" in url:
-        return "video"
-
-    if "facebook.com" in url:
-        return "video"
-
-    if "drive.google.com" in url:
-        return "video"
-
-    return "video"

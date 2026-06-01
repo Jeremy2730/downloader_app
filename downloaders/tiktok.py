@@ -25,3 +25,10 @@ def descargar_audio(url, carpeta, opciones):
         carpeta,
         opciones
     )
+
+def descargar_video_sin_audio(url, carpeta, opciones):
+    return generic.descargar_video_sin_audio(
+        url,
+        carpeta,
+        opciones
+    )
