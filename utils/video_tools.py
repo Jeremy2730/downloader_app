@@ -1,6 +1,7 @@
 import subprocess
 import os
-from utils.common import obtener_ffmpeg
+from utils.common import obtener_ffmpeg, obtener_ffprobe
+
 
 
 # 🎞️ CONVERTIR RESOLUCIÓN
@@ -24,53 +25,48 @@ def convertir_resolucion(video_path, output_path, width, height):
 
 
 # 🔗 UNIR VIDEO + AUDIO
-def unir_video_audio(video_path, audio_path, output_path):
+def unir_video_audio(
+    video_path,
+    audio_path,
+    output_path
+):
+
     ffmpeg = obtener_ffmpeg()
 
     video_ok = video_path
-    audio_ok = audio_path
 
-    # 🔥 NORMALIZAR VIDEO
-    if not es_compatible(video_path):
+    if not video_es_h264(video_path):
+
         print("⚙️ Normalizando video...")
+
         base, _ = os.path.splitext(video_path)
+
         video_ok = base + "_fix.mp4"
-        normalizar_video(video_path, video_ok)
 
-    # 🔥 NORMALIZAR AUDIO
-    if not audio_path.endswith((".m4a", ".aac")):
-        print("⚙️ Normalizando audio...")
-        base, _ = os.path.splitext(audio_path)
-        audio_ok = base + "_fix.m4a"
+        normalizar_video(
+            video_path,
+            video_ok
+        )
 
-        subprocess.run([
-            ffmpeg,
-            "-i", audio_path,
-            "-c:a", "aac",
-            "-b:a", "192k",
-            "-y",
-            audio_ok
-        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    # 🔥 VALIDACIÓN FINAL
-    if not os.path.exists(video_ok) or not os.path.exists(audio_ok):
-        raise Exception("❌ Error en normalización de archivos")
-
-    # 🔗 UNIÓN FINAL
     comando = [
         ffmpeg,
         "-i", video_ok,
-        "-i", audio_ok,
+        "-i", audio_path,
         "-map", "0:v:0",
         "-map", "1:a:0",
+
         "-c:v", "copy",
-        "-c:a", "aac",
-        "-b:a", "192k",
+        "-c:a", "copy",
+
         "-y",
         output_path
     ]
 
-    subprocess.run(comando, check=True)
+    subprocess.run(
+        comando,
+        check=True
+    )
+
     return output_path
 
 
@@ -108,12 +104,12 @@ def procesar_desde_carpeta(carpeta_entrada, carpeta_salida):
 
 
 # 🧪 VERIFICAR COMPATIBILIDAD
-def es_compatible(video):
-    ffmpeg = obtener_ffmpeg()
-    ffprobe = ffmpeg.replace("ffmpeg", "ffprobe")
+def video_es_h264(video):
+
+    ffprobe = obtener_ffprobe()
 
     try:
-        # 🎥 VIDEO
+
         cmd_v = [
             ffprobe,
             "-v", "error",
@@ -122,25 +118,23 @@ def es_compatible(video):
             "-of", "default=noprint_wrappers=1:nokey=1",
             video
         ]
-        vcodec = subprocess.check_output(cmd_v).decode().strip()
 
-        # 🎧 AUDIO
-        cmd_a = [
-            ffprobe,
-            "-v", "error",
-            "-select_streams", "a:0",
-            "-show_entries", "stream=codec_name",
-            "-of", "default=noprint_wrappers=1:nokey=1",
-            video
-        ]
-        acodec = subprocess.check_output(cmd_a).decode().strip()
+        vcodec = subprocess.check_output(
+            cmd_v
+        ).decode().strip()
 
-        return vcodec == "h264" and acodec == "aac"
+        print("VIDEO CODEC:", vcodec)
+
+        return vcodec == "h264"
 
     except Exception as e:
-        print("⚠️ ffprobe no disponible o error:", e)
-        return False
 
+        print(
+            "⚠️ Error verificando video:",
+            e
+        )
+
+        return False
 
 # 🔧 NORMALIZAR VIDEO
 def normalizar_video(input_path, output_path):

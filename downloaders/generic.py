@@ -39,7 +39,8 @@ import os
 import sys
 import traceback
 from utils.sanitizer import limpiar_nombre
-from utils.common import evitar_duplicado, obtener_ffmpeg
+from utils.file_manager import evitar_duplicado
+from utils.common import obtener_ffmpeg
 
 def obtener_base_path():
     if getattr(sys, 'frozen', False):

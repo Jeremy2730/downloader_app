@@ -44,13 +44,13 @@ FUNCIONALIDADES PRINCIPALES:
 
 import os
 from core.platform_router import obtener_modulo
-from utils.file_manager import crear_carpeta
-from utils.video_tools import convertir_resolucion, unir_video_audio, procesar_desde_carpeta
+from core.process_manager import procesar_automatico
 from downloaders.drive import preparar_url_drive
-from core.detector import (
-    detectar_plataforma,
-    detectar_modo_inteligente
-)
+from core.detector import detectar_plataforma, detectar_modo_inteligente
+from core.download_manager import descargar_video, descargar_audio, descargar_separado
+from core.media_manager import separar, convertir, unir_desde_carpeta
+from utils.file_manager import crear_carpeta
+
 
 def progreso(d):
     if d['status'] == 'downloading':
@@ -89,7 +89,7 @@ def ejecutar_descarga(url, modo=None):
                 print(f"🧠 Modo inteligente: {modo}")
 
         # 🔥 2. VALIDACIÓN SOLO PARA MODOS ONLINE
-        if modo in ["video", "audio"]:
+        if modo in ["video", "audio", "descargar_separado"]:
             if not url or not url.startswith("http"):
                 print("❌ URL inválida")
                 return
@@ -103,176 +103,119 @@ def ejecutar_descarga(url, modo=None):
             'progress_hooks': [progreso],
         }
 
+
         # 🎧 AUDIO
         if modo == "audio":
-            carpeta = os.path.join(base, "audios")
-            crear_carpeta(carpeta)
 
             print("🎧 Descargando solo audio...")
-            modulo.descargar_audio(
-                url, 
-                carpeta,
-                opciones
+
+            descargar_audio(
+                modulo,
+                url,
+                opciones,
+                base
             )
 
             print("✅ Audio listo")
+
             return
 
         # 🎥 VIDEO
         elif modo == "video":
-            carpeta = os.path.join(base, "videos")
-            crear_carpeta(carpeta)
 
             print("🎥 Descargando video...")
-            modulo.descargar(
+
+            descargar_video(
+                modulo,
                 url,
-                carpeta,
-                opciones
+                opciones,
+                base
             )
 
             print("✅ Video listo")
+
             return
         
         # 🎥 + 🎧 DESCARGAR POR SEPARADO
         elif modo == "descargar_separado":
 
-            carpeta_procesados = os.path.join(
-                base,
-                "procesados"
-            )
+            print("🎥 + 🎧 Descargando por separado...")
 
-            crear_carpeta(carpeta_procesados)
-
-            nombre_carpeta = f"descarga_{os.getpid()}"
-
-            carpeta_destino = os.path.join(
-                carpeta_procesados,
-                nombre_carpeta
-            )
-
-            crear_carpeta(carpeta_destino)
-
-            print("🎥 Descargando video sin audio...")
-
-            video_path = modulo.descargar_video_sin_audio(
+            carpeta = descargar_separado(
+                modulo,
                 url,
-                carpeta_destino,
-                opciones
+                opciones,
+                base
             )
-
-            print("🎧 Descargando audio...")
-
-            audio_path = modulo.descargar_audio(
-                url,
-                carpeta_destino,
-                opciones
-            )
-
-            if video_path:
-
-                ext = os.path.splitext(video_path)[1]
-
-                nuevo_video = os.path.join(
-                    carpeta_destino,
-                    f"video{ext}"
-                )
-
-                os.rename(
-                    video_path,
-                    nuevo_video
-                )
-
-            if audio_path:
-
-                ext = os.path.splitext(audio_path)[1]
-
-                nuevo_audio = os.path.join(
-                    carpeta_destino,
-                    f"audio{ext}"
-                )
-
-                os.rename(
-                    audio_path,
-                    nuevo_audio
-                )
 
             print("✅ Descarga completada")
-            print(f"📁 Guardado en: {carpeta_destino}")
+            print(f"📁 Guardado en: {carpeta}")
 
             return
 
         # 🔧 SEPARAR
         elif modo == "separar":
-            video = url if os.path.exists(url) else input("Ruta del video: ").strip()
-            if modo in ["separar", "convertir", "unir"] and url.startswith("http"):
-                print("⚠️ Esta opción requiere un archivo local, no un link")
-                return
+
+            video = input(
+                "Ruta del video: "
+            ).strip()
 
             if not os.path.exists(video):
                 print("❌ Archivo no encontrado")
                 return
 
-            carpeta = os.path.join(base, "procesados")
-            crear_carpeta(carpeta)
-
-            from utils.audio_extractor import separar_audio_video
-
-            print("🔧 Separando audio y video...")
-            audio, video_sin_audio = separar_audio_video(video, carpeta)
+            audio, video_sin_audio = separar(
+                video,
+                base
+            )
 
             print("✅ Audio:", audio)
-            print("✅ Video sin audio:", video_sin_audio)
+            print("✅ Video:", video_sin_audio)
+
             return
 
         # 🎞️ CONVERTIR
         elif modo == "convertir":
-            video = url if os.path.exists(url) else input("Ruta del video: ").strip()
+
+            video = input(
+                "Ruta del video: "
+            ).strip()
 
             if not os.path.exists(video):
                 print("❌ Archivo no encontrado")
                 return
 
-            print("1) 1080p\n2) 720p\n3) 480p")
-            op = input("Elige resolución: ")
+            convertir(video)
 
-            resoluciones = {
-                "1": (1920, 1080),
-                "2": (1280, 720),
-                "3": (854, 480),
-            }
-
-            w, h = resoluciones.get(op, (1280, 720))
-
-            nombre, ext = os.path.splitext(video)
-            salida = f"{nombre}_convertido{ext}"
-
-            convertir_resolucion(video, salida, w, h)
             print("✅ Video convertido")
+
             return
 
         # 🔗 UNIR
         elif modo == "unir":
-            video = input("Ruta del video: ").strip()
-            audio = input("Ruta del audio: ").strip()
 
-            nombre, ext = os.path.splitext(video)
-            salida = f"{nombre}_final{ext}"
+            carpeta = input(
+                "Ruta de la carpeta: "
+            ).strip()
 
-            unir_video_audio(video, audio, salida)
+            unir_desde_carpeta(
+                carpeta
+            )
+
             print("✅ Video unido")
+
             return
 
         # 🤖 PROCESO AUTOMÁTICO
         elif modo == "procesar":
-            carpeta_input = os.path.join(os.getcwd(), "procesar")
-            carpeta_output = os.path.join(base, "procesados")
 
-            crear_carpeta(carpeta_output)
-
-            tipo, salida = procesar_desde_carpeta(carpeta_input, carpeta_output)
+            tipo, salida = procesar_automatico(
+                base
+            )
 
             print(f"✅ Proceso {tipo} completado")
             print(f"📁 Guardado en: {salida}")
+
             return
 
         else:
